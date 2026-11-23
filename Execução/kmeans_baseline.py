@@ -10,14 +10,18 @@ from sklearn.metrics import adjusted_rand_score, silhouette_score
 X = prep.X_tensor.numpy()
 depth = np.asarray(prep.depth)
 
+# VALORES CONSTANTES ENTRE OS ALGORITMOS
 K_ESCOLHIDO = 6 # K escolhido com base no silhouette score e o cotovelo
-N_REPETICOES = 5 # Repetições por experimento
+N_REPETICOES = 10 # Repetições por experimento
+SEED = 42
+TOLERANCIA = 0.0001
 
 # Treinamento do K-Means
 kmeans = KMeans(
     n_clusters=K_ESCOLHIDO,
-    random_state=42,
-    n_init=N_REPETICOES
+    random_state=SEED,
+    n_init=N_REPETICOES,
+    tol = TOLERANCIA
 )
 
 clusters = kmeans.fit_predict(X)
