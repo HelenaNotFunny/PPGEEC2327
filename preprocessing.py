@@ -74,10 +74,10 @@ depth = df["DEPTH_MD"].to_numpy()
 
 diferencas = np.diff(depth)
 
-print("Diferença mínima:", diferencas.min())
-print("Diferença máxima:", diferencas.max())
-print("Diferenças mais frequentes:",
-      pd.Series(diferencas).value_counts().head(10))
+#print("Diferença mínima:", diferencas.min())
+#print("Diferença máxima:", diferencas.max())
+#print("Diferenças mais frequentes:",
+      #pd.Series(diferencas).value_counts().head(10))
 
 # ==================================================
 # 9. Verificar resultado

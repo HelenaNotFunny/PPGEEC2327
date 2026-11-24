@@ -59,13 +59,11 @@ total_pares_validos = np.sum(pares_validos)
 
 taxa_transicao = transicoes / total_pares_validos
 
-
-print(f"K: {K_ESCOLHIDO}")
 print(f"Inércia: {kmeans.inertia_:.4f}")
+print('-------------------------')
 print(f"Silhouette: {silhouette:.4f}")
 print(f"ARI (litologia): {ari_litologia:.4f}")
 print(f"Taxa de transição: {taxa_transicao:.4f}")
-print(f"Taxa percentual: {taxa_transicao * 100:.2f}%")
 
 fig, axes = plt.subplots(1, 2, figsize=(10, 10))
 
@@ -104,5 +102,5 @@ comparacao = pd.crosstab(
     normalize="columns"
 )
 
-print(comparacao.round(3))
-
+print('-------------------------')
+print(comparacao.round(4))

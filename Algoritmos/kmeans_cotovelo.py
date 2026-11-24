@@ -16,7 +16,8 @@ for k in valores_k:
     kmeans = KMeans(
         n_clusters=k,
         random_state=42,
-        n_init=10
+        n_init=10,
+        tol = 0.0001
     )
 
     clusters = kmeans.fit_predict(X)
