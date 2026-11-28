@@ -1,20 +1,21 @@
 import numpy as np
 import pandas as pd
 import preprocessing as prep
-from Execução.ruido import adicionar_ruido
-from Algoritmos.fuzzyc import fuzzyc
-from Algoritmos.som import som_clustering
-from sklearn.cluster import KMeans
-from sklearn.metrics import adjusted_rand_score, silhouette_score
+from Funções.ruido import adicionar_ruido
+from Funções.fuzzyc import fuzzy_clustering as fuzzyc
+from Funções.som import som_clustering
+from Funções.kmeans import kmeans_clustering as KMeans
+from Funções.metricas import metricas
 
 # VALORES CONSTANTES ENTRE OS ALGORITMOS
 K_ESCOLHIDO = 6 # K escolhido com base no silhouette score e o cotovelo
 N_REPETICOES = 10 # Repetições por experimento
-SEED = 42
+SEED = 42 # Seed inicial
 TOLERANCIA = 0.0001
 
 # Dados preparados
 X = prep.X_tensor.numpy()
+y = np.asarray(prep.y_lithology)
 depth = np.asarray(prep.depth)
 
 ALPHAS = [0.10, 0.20, 0.35, 0.50, 0.75]
@@ -45,17 +46,6 @@ df_som = pd.DataFrame(columns=colunas_comuns + [
     "topographic_error",
 ])
 
-y = np.asarray(prep.y_lithology)
-mask = ~np.isnan(y)
-# Calcular as diferenças de profundidade para determinar os pares válidos
-diferencas = np.diff(depth)
-# Considerar apenas intervalos regulares
-espacamento_esperado = 0.152
-tolerancia = 0.10
-pares_validos = (
-    diferencas <= espacamento_esperado * (1 + tolerancia)
-)
-
 for alpha in ALPHAS:
 
     for seed in SEEDS_RUIDO:
@@ -68,27 +58,21 @@ for alpha in ALPHAS:
 
         # Executar K-Means
         kmeans = KMeans(
-            n_clusters=K_ESCOLHIDO,
-            random_state=SEED,
+            X = X_ruidoso,
+            K=K_ESCOLHIDO,
             n_init=N_REPETICOES,
-            tol = TOLERANCIA
+            max_iter=300,
+            tol=TOLERANCIA,
+            seed=SEED
         )
 
-        clusters_kmeans = kmeans.fit_predict(X_ruidoso)
+        clusters_kmeans = kmeans["clusters"]
 
         # Métricas K-Means
-        silhouette_kmeans = silhouette_score(X_ruidoso, clusters_kmeans)
-        ari_kmeans = adjusted_rand_score(
-            y[mask],
-            clusters_kmeans[mask]
-        )
-        # Verificar mudança de cluster somente nos pares válidos
-        mudancas = clusters_kmeans[1:] != clusters_kmeans[:-1]
-        transicoes = np.sum(mudancas & pares_validos)
-        total_pares_validos = np.sum(pares_validos)
-        transition_kmeans = transicoes / total_pares_validos
-        inertia_kmeans = kmeans.inertia_
-        iteracoes_kmeans = kmeans.n_iter_
+        silhouette_kmeans = kmeans["silhouette"]
+        inertia_kmeans = kmeans["objective"]
+        iteracoes_kmeans = kmeans["iterations"]
+        ari_kmeans, transition_kmeans, mask, comparacao_kmeans = metricas(clusters_kmeans, y, depth)
 
         df_kmeans.loc[len(df_kmeans)] = {
             "alpha": alpha,
@@ -111,20 +95,13 @@ for alpha in ALPHAS:
         )
 
         # Métricas Fuzzy C-Means
-        silhouette_fuzzy = silhouette_score(X_ruidoso, fuzzy["clusters"])
-        ari_fuzzy = adjusted_rand_score(
-            y[mask],
-            fuzzy["clusters"][mask]
-        )
+        silhouette_fuzzy = fuzzy["silhouette"]
         clusters_fuzzy = fuzzy["clusters"]
         membership_fuzzy = fuzzy["membership"]
-        mudancas = clusters_fuzzy[1:] != clusters_fuzzy[:-1]
-        transicoes = np.sum(mudancas & pares_validos)
-        total_pares_validos = np.sum(pares_validos)
-        transition_fuzzy = transicoes / total_pares_validos
         iteracoes_fuzzy = fuzzy["iterations"]
         fpc = fuzzy["fpc"]
         objective_fuzzy = fuzzy["objective"][-1]  # Último valor do objetivo
+        ari_fuzzy, transition_fuzzy, mask, comparacao_fuzzy = metricas(fuzzy["clusters"], y, depth)
 
         df_fuzzy.loc[len(df_fuzzy)] = {
             "alpha": alpha,
@@ -150,18 +127,11 @@ for alpha in ALPHAS:
         )
 
         clusters_som = som["clusters"]
-        silhouette_som = silhouette_score(X_ruidoso, som["clusters"])
-        ari_som = adjusted_rand_score(
-            y[mask],
-            som["clusters"][mask]
-        )
-        mudancas = clusters_som[1:] != clusters_som[:-1]
-        transicoes = np.sum(mudancas & pares_validos)
-        total_pares_validos = np.sum(pares_validos)
-        transition_som = transicoes / total_pares_validos   
+        silhouette_som = som["silhouette"]
         te = som["topographic_error"]
         qe = som["objective"]
         iteracoes_som = som["iterations"]
+        ari_som, transition_som, mask, comparacao_som = metricas(clusters_som, y, depth)
 
         df_som.loc[len(df_som)] = {
             "alpha": alpha,

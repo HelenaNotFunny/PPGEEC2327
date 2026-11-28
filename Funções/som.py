@@ -1,22 +1,18 @@
 import numpy as np
 from minisom import MiniSom
 from sklearn.cluster import KMeans
-
-# VALORES CONSTANTES ENTRE OS ALGORITMOS
-K_ESCOLHIDO = 6 # K escolhido com base no silhouette score e o cotovelo
-N_REPETICOES = 10 # Repetições por experimento
-SEED = 42
+from sklearn.metrics import silhouette_score
 
 def som_clustering(
     X,
-    K=K_ESCOLHIDO,
+    K=6,
     grid_x=5,
     grid_y=5,
     iterations=10000,
     sigma=1.0,
     learning_rate=0.5,
-    n_init=N_REPETICOES,
-    seed=SEED
+    n_init=10,
+    seed=42
 ):
     X = np.asarray(X, dtype=np.float64)
 
@@ -85,6 +81,9 @@ def som_clustering(
 
             # Atribuir cada amostra ao cluster do seu neurônio
             clusters = neuron_clusters[neuron_indices]
+            
+            # Cálculo de métricas
+            silhouette = silhouette_score(X, clusters)
 
             melhor_resultado = {
                 "som": som,
@@ -95,7 +94,8 @@ def som_clustering(
                 "iterations": iterations,
                 "objective": objetivo,
                 "topographic_error": som.topographic_error(X),
-                "seed": seed_atual
+                "seed": seed_atual,
+                "silhouette": silhouette
             }
 
     return melhor_resultado

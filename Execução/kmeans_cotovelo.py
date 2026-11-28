@@ -23,7 +23,6 @@ for k in valores_k:
     clusters = kmeans.fit_predict(X)
 
     inercia.append(kmeans.inertia_)
-    #ari_scores.append(adjusted_rand_score(y, clusters))
     silhouette_scores.append(silhouette_score(X, clusters))
 
 # Gráfico do método do cotovelo
@@ -36,9 +35,8 @@ plt.title("Método do Cotovelo - K-Means")
 plt.grid(True)
 plt.show()
 
-# Gráfico de ARI e Silhouette
+# Gráfico de Silhouette
 plt.figure(figsize=(8, 5))
-#plt.plot(valores_k, ari_scores, marker='o', label="ARI")
 plt.plot(valores_k, silhouette_scores, marker='s', label="Silhouette")
 plt.xticks(valores_k)
 plt.xlabel("Quantidade de clusters (K)")

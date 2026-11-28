@@ -1,8 +1,8 @@
 import numpy as np
 import skfuzzy as fuzz
+from sklearn.metrics import silhouette_score
 
-
-def fuzzyc(
+def fuzzy_clustering(
     X,
     K,
     m=2.0,
@@ -34,15 +34,20 @@ def fuzzyc(
         if objetivo_final < melhor_objetivo:
 
             melhor_objetivo = objetivo_final
+            clusters = np.argmax(u, axis=0)
+
+            # Cálculo de métricas
+            silhouette = silhouette_score(X, clusters)
 
             melhor_resultado = {
                 "centers": centers,
                 "membership": u,
-                "clusters": np.argmax(u, axis=0),
+                "clusters": clusters,
                 "iterations": n_iter,
                 "fpc": fpc,
                 "objective": jm,
-                "seed": seed + i
+                "seed": seed + i,
+                "silhouette": silhouette
             }
 
     return melhor_resultado

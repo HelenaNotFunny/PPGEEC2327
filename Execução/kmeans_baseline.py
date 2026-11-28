@@ -2,12 +2,14 @@ import preprocessing as prep
 import numpy as np
 import matplotlib.pyplot as plt
 import pandas as pd
+from Funções.metricas import metricas
+from Funções.kmeans import kmeans_clustering as KMeans
 
-from sklearn.cluster import KMeans
 from sklearn.metrics import adjusted_rand_score, silhouette_score
 
 # Dados preparados
 X = prep.X_tensor.numpy()
+y = np.asarray(prep.y_lithology)
 depth = np.asarray(prep.depth)
 
 # VALORES CONSTANTES ENTRE OS ALGORITMOS
@@ -17,53 +19,30 @@ SEED = 42
 TOLERANCIA = 0.0001
 
 # Treinamento do K-Means
-kmeans = KMeans(
-    n_clusters=K_ESCOLHIDO,
-    random_state=SEED,
+baseline = KMeans(
+    X = X,
+    K=K_ESCOLHIDO,
     n_init=N_REPETICOES,
-    tol = TOLERANCIA
+    max_iter=300,
+    tol=TOLERANCIA,
+    seed=SEED
 )
 
-clusters = kmeans.fit_predict(X)
+clusters = baseline["clusters"]
+inercia = baseline["objective"]
+silhouette = baseline["silhouette"]
 
 # Métricas do baseline
-silhouette = silhouette_score(X, clusters)
+ari, taxa_transicao, mask, comparacao = metricas(clusters, y, depth)
 
-y = np.asarray(prep.y_lithology)
-mask = ~np.isnan(y)
-
-ari_litologia = adjusted_rand_score(
-    y[mask],
-    clusters[mask]
-)
-
-# TAXA DE TRANSIÇÃO
-
-# Diferenças de profundidade
-diferencas = np.diff(depth)
-
-# Considerar apenas intervalos regulares
-espacamento_esperado = 0.152
-tolerancia = 0.10
-
-pares_validos = (
-    diferencas <= espacamento_esperado * (1 + tolerancia)
-)
-
-# Verificar mudança de cluster somente nos pares válidos
-mudancas = clusters[1:] != clusters[:-1]
-
-transicoes = np.sum(mudancas & pares_validos)
-
-total_pares_validos = np.sum(pares_validos)
-
-taxa_transicao = transicoes / total_pares_validos
-
-print(f"Inércia: {kmeans.inertia_:.4f}")
+print(f"Inércia: {inercia:.4f}")
 print('-------------------------')
 print(f"Silhouette: {silhouette:.4f}")
-print(f"ARI (litologia): {ari_litologia:.4f}")
+print(f"ARI (litologia): {ari:.4f}")
 print(f"Taxa de transição: {taxa_transicao:.4f}")
+
+print('-------------------------')
+print(comparacao.round(4))
 
 '''
 fig, axes = plt.subplots(1, 2, figsize=(10, 10))
