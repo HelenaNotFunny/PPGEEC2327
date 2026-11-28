@@ -2,10 +2,14 @@ import numpy as np
 import pandas as pd
 import preprocessing as prep
 from Funções.ruido import adicionar_ruido
+from Funções.ruido import calcular_snr
 from Funções.fuzzyc import fuzzy_clustering as fuzzyc
 from Funções.som import som_clustering
 from Funções.kmeans import kmeans_clustering as KMeans
 from Funções.metricas import metricas
+
+import time
+start_time = time.time()
 
 # VALORES CONSTANTES ENTRE OS ALGORITMOS
 K_ESCOLHIDO = 6 # K escolhido com base no silhouette score e o cotovelo
@@ -18,7 +22,12 @@ X = prep.X_tensor.numpy()
 y = np.asarray(prep.y_lithology)
 depth = np.asarray(prep.depth)
 
-ALPHAS = [0.10, 0.20, 0.35, 0.50, 0.75]
+
+SNRS = [20, 15, 10, 5, 2.5]
+ALPHAS = [
+    10 ** (-snr / 20)
+    for snr in SNRS
+]
 SEEDS_RUIDO = [42, 123, 456, 789, 1010]
 
 # Definir colunas comuns para os DataFrames de resultados
@@ -29,6 +38,7 @@ colunas_comuns = [
     "ari_lithology",
     "transition_rate",
     "iteracoes",
+    "snr"
 ]
 
 # Criar DataFrames para armazenar os resultados de cada algoritmo
@@ -56,6 +66,8 @@ for alpha in ALPHAS:
             seed=seed
         )
 
+        snr = calcular_snr(X, X_ruidoso)
+
         # Executar K-Means
         kmeans = KMeans(
             X = X_ruidoso,
@@ -82,6 +94,7 @@ for alpha in ALPHAS:
             "transition_rate": transition_kmeans,
             "iteracoes": iteracoes_kmeans,
             "inertia": inertia_kmeans,
+            "snr": snr
         }
 
         # Executar Fuzzy C-Means
@@ -112,6 +125,7 @@ for alpha in ALPHAS:
             "iteracoes": iteracoes_fuzzy,
             "fpc": fpc,
             "objective": objective_fuzzy,
+            "snr": snr
         }
 
         # Executar SOM
@@ -142,6 +156,7 @@ for alpha in ALPHAS:
             "iteracoes": iteracoes_som,
             "quantization_error": qe,
             "topographic_error": te,
+            "snr": snr
         }
 
 
@@ -159,3 +174,5 @@ df_som.to_csv(
     "Resultados/som.csv",
     index=False
 )
+
+print("--- %s seconds ---" % (time.time() - start_time))
