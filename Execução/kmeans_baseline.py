@@ -65,6 +65,7 @@ print(f"Silhouette: {silhouette:.4f}")
 print(f"ARI (litologia): {ari_litologia:.4f}")
 print(f"Taxa de transição: {taxa_transicao:.4f}")
 
+'''
 fig, axes = plt.subplots(1, 2, figsize=(10, 10))
 
 # Clusters encontrados pelo K-Means
@@ -104,3 +105,4 @@ comparacao = pd.crosstab(
 
 print('-------------------------')
 print(comparacao.round(4))
+'''
