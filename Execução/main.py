@@ -7,8 +7,9 @@ from Funções.fuzzyc import fuzzy_clustering as fuzzyc
 from Funções.som import som_clustering
 from Funções.kmeans import kmeans_clustering as KMeans
 from Funções.metricas import metricas
-
+from sklearn.metrics import adjusted_rand_score
 import time
+
 start_time = time.time()
 
 # VALORES CONSTANTES ENTRE OS ALGORITMOS
@@ -21,7 +22,6 @@ TOLERANCIA = 0.0001
 X = prep.X_tensor.numpy()
 y = np.asarray(prep.y_lithology)
 depth = np.asarray(prep.depth)
-
 
 SNRS = [20, 15, 10, 5, 2.5]
 ALPHAS = [
@@ -36,6 +36,7 @@ colunas_comuns = [
     "seed_ruido",
     "silhouette",
     "ari_lithology",
+    "ari_baseline",
     "transition_rate",
     "iteracoes",
     "snr"
@@ -56,6 +57,122 @@ df_som = pd.DataFrame(columns=colunas_comuns + [
     "topographic_error",
 ])
 
+# ----------
+# BASELINE
+# ----------
+alpha = 0.0
+snr = np.inf  # Sem ruído, SNR infinito
+seed = 0  # Seed para o baseline
+
+# Treinamento do K-Means
+baseline_kmeans = KMeans(
+    X = X,
+    K=K_ESCOLHIDO,
+    n_init=N_REPETICOES,
+    max_iter=300,
+    tol=TOLERANCIA,
+    seed=SEED
+)
+clusters_kmeans_baseline = baseline_kmeans["clusters"]
+inertia_kmeans = baseline_kmeans["objective"]
+silhouette_kmeans = baseline_kmeans["silhouette"]
+iteracoes_kmeans = baseline_kmeans["iterations"]
+ari_kmeans, transition_kmeans, mask_kmeans, comparacao_kmeans = metricas(clusters_kmeans_baseline, y, depth)
+
+# Classificação dos resultados do K-Means baseline
+ari_baseline_kmeans = adjusted_rand_score(
+    clusters_kmeans_baseline[mask_kmeans],
+    clusters_kmeans_baseline[mask_kmeans]
+)
+
+df_kmeans.loc[len(df_kmeans)] = {
+    "alpha": alpha,
+    "seed_ruido": seed,
+    "silhouette": silhouette_kmeans,
+    "ari_lithology": ari_kmeans,
+    "ari_baseline": ari_baseline_kmeans,
+    "transition_rate": transition_kmeans,
+    "iteracoes": iteracoes_kmeans,
+    "inertia": inertia_kmeans,
+    "snr": snr
+}
+
+# Treinamento Fuzzy C-Means
+baseline_fuzzy = fuzzyc(
+    X=X,
+    K=K_ESCOLHIDO,
+    m=1.25,
+    seed=42,
+    error = TOLERANCIA,
+    n_init = N_REPETICOES, 
+)
+silhouette_fuzzy = baseline_fuzzy["silhouette"]
+clusters_fuzzy_baseline = baseline_fuzzy["clusters"]
+membership_fuzzy = baseline_fuzzy["membership"]
+iteracoes_fuzzy = baseline_fuzzy["iterations"]
+fpc = baseline_fuzzy["fpc"]
+objective_fuzzy = baseline_fuzzy["objective"][-1]  # Último valor do objetivo
+ari_fuzzy, transition_fuzzy, mask, comparacao_fuzzy = metricas(baseline_fuzzy["clusters"], y, depth)
+
+# Classificação dos resultados do Fuzzy C baseline
+ari_baseline_fuzzy = adjusted_rand_score(
+    clusters_fuzzy_baseline[mask],
+    clusters_fuzzy_baseline[mask]
+)
+
+df_fuzzy.loc[len(df_fuzzy)] = {
+    "alpha": alpha,
+    "seed_ruido": seed,
+    "silhouette": silhouette_fuzzy,
+    "ari_lithology": ari_fuzzy,
+    "ari_baseline": ari_baseline_fuzzy,
+    "transition_rate": transition_fuzzy,
+    "iteracoes": iteracoes_fuzzy,
+    "fpc": fpc,
+    "objective": objective_fuzzy,
+    "snr": snr
+}
+
+# Treinamento SOM baseline
+baseline_som = som_clustering(
+    X=X,
+    K=6,
+    grid_x=5,
+    grid_y=5,
+    iterations=10000,
+    n_init=10,
+    seed=42,
+    learning_rate=0.1
+)
+
+clusters_som_baseline = baseline_som["clusters"]
+silhouette_som = baseline_som["silhouette"]
+te = baseline_som["topographic_error"]
+qe = baseline_som["objective"]
+iteracoes_som = baseline_som["iterations"]
+ari_som, transition_som, mask, comparacao_som = metricas(clusters_som_baseline, y, depth)
+
+# Classificação dos resultados do SOM baseline
+ari_baseline_som = adjusted_rand_score(
+    clusters_som_baseline[mask],
+    clusters_som_baseline[mask]
+)
+
+df_som.loc[len(df_som)] = {
+    "alpha": alpha,
+    "seed_ruido": seed,
+    "silhouette": silhouette_som,
+    "ari_lithology": ari_som,
+    "ari_baseline": ari_baseline_som,
+    "transition_rate": transition_som,
+    "iteracoes": iteracoes_som,
+    "quantization_error": qe,
+    "topographic_error": te,
+    "snr": snr
+}
+
+
+# Loop para cada valor de alpha e seed
 for alpha in ALPHAS:
 
     for seed in SEEDS_RUIDO:
@@ -85,12 +202,17 @@ for alpha in ALPHAS:
         inertia_kmeans = kmeans["objective"]
         iteracoes_kmeans = kmeans["iterations"]
         ari_kmeans, transition_kmeans, mask, comparacao_kmeans = metricas(clusters_kmeans, y, depth)
+        ari_baseline_kmeans = adjusted_rand_score(
+            clusters_kmeans_baseline[mask_kmeans],
+            clusters_kmeans[mask_kmeans]
+        )
 
         df_kmeans.loc[len(df_kmeans)] = {
             "alpha": alpha,
             "seed_ruido": seed,
             "silhouette": silhouette_kmeans,
             "ari_lithology": ari_kmeans,
+            "ari_baseline": ari_baseline_kmeans,
             "transition_rate": transition_kmeans,
             "iteracoes": iteracoes_kmeans,
             "inertia": inertia_kmeans,
@@ -115,12 +237,17 @@ for alpha in ALPHAS:
         fpc = fuzzy["fpc"]
         objective_fuzzy = fuzzy["objective"][-1]  # Último valor do objetivo
         ari_fuzzy, transition_fuzzy, mask, comparacao_fuzzy = metricas(fuzzy["clusters"], y, depth)
+        ari_baseline_fuzzy = adjusted_rand_score(
+            clusters_fuzzy_baseline[mask],
+            clusters_fuzzy[mask]
+        )
 
         df_fuzzy.loc[len(df_fuzzy)] = {
             "alpha": alpha,
             "seed_ruido": seed,
             "silhouette": silhouette_fuzzy,
             "ari_lithology": ari_fuzzy,
+            "ari_baseline": ari_baseline_fuzzy,
             "transition_rate": transition_fuzzy,
             "iteracoes": iteracoes_fuzzy,
             "fpc": fpc,
@@ -146,12 +273,17 @@ for alpha in ALPHAS:
         qe = som["objective"]
         iteracoes_som = som["iterations"]
         ari_som, transition_som, mask, comparacao_som = metricas(clusters_som, y, depth)
+        ari_baseline_som = adjusted_rand_score(
+            clusters_som_baseline[mask],
+            clusters_som[mask]
+        )
 
         df_som.loc[len(df_som)] = {
             "alpha": alpha,
             "seed_ruido": seed,
             "silhouette": silhouette_som,
             "ari_lithology": ari_som,
+            "ari_baseline": ari_baseline_som,
             "transition_rate": transition_som,
             "iteracoes": iteracoes_som,
             "quantization_error": qe,
