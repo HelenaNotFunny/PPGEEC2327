@@ -39,7 +39,8 @@ colunas_comuns = [
     "ari_baseline",
     "transition_rate",
     "iteracoes",
-    "snr"
+    "snr",
+    "labels"
 ]
 
 # Criar DataFrames para armazenar os resultados de cada algoritmo
@@ -94,7 +95,8 @@ df_kmeans.loc[len(df_kmeans)] = {
     "transition_rate": transition_kmeans,
     "iteracoes": iteracoes_kmeans,
     "inertia": inertia_kmeans,
-    "snr": snr
+    "snr": snr,
+    "labels": clusters_kmeans_baseline
 }
 
 # Treinamento Fuzzy C-Means
@@ -130,7 +132,8 @@ df_fuzzy.loc[len(df_fuzzy)] = {
     "iteracoes": iteracoes_fuzzy,
     "fpc": fpc,
     "objective": objective_fuzzy,
-    "snr": snr
+    "snr": snr,
+    "labels": clusters_fuzzy_baseline
 }
 
 # Treinamento SOM baseline
@@ -168,7 +171,8 @@ df_som.loc[len(df_som)] = {
     "iteracoes": iteracoes_som,
     "quantization_error": qe,
     "topographic_error": te,
-    "snr": snr
+    "snr": snr,
+    "labels": clusters_som_baseline
 }
 
 
@@ -216,7 +220,8 @@ for alpha in ALPHAS:
             "transition_rate": transition_kmeans,
             "iteracoes": iteracoes_kmeans,
             "inertia": inertia_kmeans,
-            "snr": snr
+            "snr": snr,
+            "labels": clusters_kmeans
         }
 
         # Executar Fuzzy C-Means
@@ -252,7 +257,8 @@ for alpha in ALPHAS:
             "iteracoes": iteracoes_fuzzy,
             "fpc": fpc,
             "objective": objective_fuzzy,
-            "snr": snr
+            "snr": snr,
+            "labels": clusters_fuzzy
         }
 
         # Executar SOM
@@ -288,20 +294,23 @@ for alpha in ALPHAS:
             "iteracoes": iteracoes_som,
             "quantization_error": qe,
             "topographic_error": te,
-            "snr": snr
+            "snr": snr,
+            "labels": clusters_som
         }
 
-
+df_kmeans["labels"] = df_kmeans["labels"].apply(lambda x: x.tolist())
 df_kmeans.to_csv(
     "Resultados/kmeans.csv",
     index=False
 )
 
+df_fuzzy["labels"] = df_fuzzy["labels"].apply(lambda x: x.tolist())
 df_fuzzy.to_csv(
     "Resultados/fuzzy_cmeans.csv",
     index=False
 )
 
+df_som["labels"] = df_som["labels"].apply(lambda x: x.tolist())
 df_som.to_csv(
     "Resultados/som.csv",
     index=False

@@ -1,5 +1,10 @@
 import pandas as pd
 import matplotlib.pyplot as plt
+import numpy as np
+import preprocessing as prep
+import ast
+
+depth = np.asarray(prep.depth)
 
 df_kmeans = pd.read_csv("Resultados/kmeans.csv")
 df_fuzzy = pd.read_csv("Resultados/fuzzy_cmeans.csv")
@@ -43,6 +48,7 @@ algoritmos = {
     "SOM": df_som
 }
 
+'''
 plotar_comparacao(
     algoritmos,
     "silhouette",
@@ -69,4 +75,30 @@ plotar_comparacao(
     "ari_baseline",
     "Estabilidade dos agrupamentos em função do ruído",
     "ARI de estabilidade"
-)
+)'''
+
+def plotar_clusters(
+    profundidade,
+    labels,
+    titulo,
+    ax=None
+):
+    if ax is None:
+        fig, ax = plt.subplots(figsize=(3, 10))
+
+    ax.scatter(
+        labels,
+        profundidade,
+        c=labels,
+        cmap="tab10",
+        s=8,
+        marker="s"
+    )
+
+    ax.set_title(titulo)
+    ax.set_xlabel("Cluster")
+    ax.set_ylabel("Profundidade (m)")
+    ax.invert_yaxis()
+    ax.grid(alpha=0.2)
+
+    return ax
