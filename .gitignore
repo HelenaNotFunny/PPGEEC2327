@@ -35,7 +35,6 @@ MANIFEST
 
 # Arquivos temporários, logs e saídas geradas (ex.: gráficos do método do cotovelo)
 *.log
-*.png
 *.jpg
 *.jpeg
 *.pdf
@@ -47,3 +46,48 @@ MANIFEST
 # Arquivos de sistema operacional
 .DS_Store
 Thumbs.db
+
+# Arquivos auxiliares e logs de compilação
+*.aux
+*.lof
+*.log
+*.lot
+*.fls
+*.out
+*.toc
+*.fmt
+*.fot
+*.cb
+*.cb2
+.*.lb
+
+# Arquivos de bibliografia e índices (BibTeX / Biber / MakeIndex)
+*.bbl
+*.bcf
+*.blg
+*.run.xml
+*.idx
+*.ilg
+*.ind
+*.ist
+*.glo
+*.gls
+*.glg
+*.acn
+*.acr
+*.alg
+
+# Sincronização de PDF no VS Code (SyncTeX)
+*.synctex
+*.synctex(busy)
+*.synctex.gz
+*.synctex.gz(busy)
+*.pdfsync
+
+# Arquivos temporários do Beamer (apresentações)
+*.nav
+*.snm
+*.vrb
+
+# Arquivos do latexmk
+*.fdb_latexmk

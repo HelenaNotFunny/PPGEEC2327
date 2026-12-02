@@ -1,0 +1,589 @@
+% !TEX program = lualatex
+
+\documentclass[aspectratio=169]{beamer}
+
+% =========================================================
+% PACOTES E TEMA
+% =========================================================
+\usepackage{beamerthememidcenturymodern}
+\usepackage[brazil]{babel}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{array}
+
+\mcmTheme{Kraft}
+
+% Ajustes gerais para evitar conteúdo fora da área útil.
+\setbeamertemplate{navigation symbols}{}
+\setbeamerfont{normal text}{size=\small}
+\setlength{\parskip}{0pt}
+\setlength{\abovedisplayskip}{4pt}
+\setlength{\belowdisplayskip}{4pt}
+\setlength{\abovedisplayshortskip}{2pt}
+\setlength{\belowdisplayshortskip}{2pt}
+\setlength{\leftmargini}{1.4em}
+\setlength{\leftmarginii}{1.2em}
+
+% =========================================================
+% METADADOS
+% =========================================================
+\title[Robustez de Clustering]{Avaliação da robustez de algoritmos de clustering\\na identificação de eletrofácies}
+\subtitle{Programa de Pós-Graduação em Engenharia Elétrica e de Computação}
+\author{Maria Helena Fernandes Leocádio}
+\institute{UFRN}
+\date{\today}
+
+% =========================================================
+% CONFIGURAÇÕES
+% =========================================================
+
+% Não utilizar páginas automáticas de seção:
+% a apresentação foi planejada para 15 minutos.
+
+% Insere uma imagem ou um espaço reservado caso ela não exista.
+% Exemplo: \insertplot{silhouette_snr.pdf}{4.0cm}
+\newcommand{\insertplot}[2]{%
+    \IfFileExists{#1}{%
+        \includegraphics[width=\linewidth,height=#2,keepaspectratio]{#1}%
+    }{%
+        \fbox{%
+            \parbox[c][#2][c]{0.90\linewidth}{%
+                \centering
+                \small Arquivo de gráfico não encontrado:\\[0.3em]
+                \texttt{#1}
+            }%
+        }%
+    }%
+}
+
+\newcommand{\smallnote}[1]{%
+    {\scriptsize\color{mcmBlack!70}#1}
+}
+
+% =========================================================
+% DOCUMENTO
+% =========================================================
+
+\begin{document}
+
+% ---------------------------------------------------------
+% SLIDE 1 — CAPA
+% ---------------------------------------------------------
+\begin{frame}[plain,noframenumbering]
+    \centering
+    \vspace*{0.65cm}
+    {\usebeamerfont{title}\LARGE\bfseries
+    Avaliação da robustez de algoritmos de clustering\\[0.15cm]
+    na identificação de eletrofácies\par}
+    \vspace{0.45cm}
+    {\large PPGEEC2327\par}
+    \vfill
+    {\normalsize Maria Helena Fernandes Leocádio\par}
+    \vspace{0.15cm}
+    {\small UFRN\par}
+    \vspace{0.35cm}
+    {\small \today\par}
+    \vspace*{0.55cm}
+\end{frame}
+
+% ---------------------------------------------------------
+% SLIDE 2 — CONTEXTUALIZAÇÃO
+% ---------------------------------------------------------
+\begin{frame}[t]{Contextualização do problema}
+    \framesubtitle{Identificação de eletrofácies a partir de perfis geofísicos}
+
+    \begin{block}{Problema}
+        A identificação de eletrofácies pode ser realizada por
+        algoritmos de aprendizado não supervisionado, que agrupam
+        amostras com características geofísicas semelhantes.
+    \end{block}
+
+    \vspace{0.15em}
+
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \begin{block}{Desafio}
+                \begin{itemize}
+                    \item Dados geofísicos podem apresentar ruídos
+                        e perturbações.
+                    \item Alterações nos atributos podem modificar
+                        os agrupamentos.
+                    \item A classificação pode perder estabilidade
+                        e continuidade vertical.
+                \end{itemize}
+            \end{block}
+        \end{column}
+
+        \begin{column}{0.48\textwidth}
+            \begin{alertblock}{Questão de pesquisa}
+                Como diferentes algoritmos de clustering se
+                comportam quando os dados geofísicos são
+                submetidos a níveis progressivos de ruído?
+            \end{alertblock}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------
+% SLIDE 3 — OBJETIVOS
+% ---------------------------------------------------------
+\begin{frame}[t]{Objetivos}
+    \framesubtitle{Avaliação da robustez dos agrupamentos}
+
+    \begin{block}{Objetivo geral}
+        Avaliar a robustez de três algoritmos de clustering
+        não supervisionado na identificação de eletrofácies
+        sob perturbações progressivas de ruído gaussiano.
+    \end{block}
+
+    \vspace{0.2em}
+
+    \textbf{Aspectos avaliados:}
+
+    \begin{enumerate}
+        \item \textbf{Qualidade:} separação dos clusters e
+            concordância com a referência litológica.
+        \item \textbf{Estabilidade:} alterações na classificação
+            em relação aos dados originais.
+        \item \textbf{Continuidade:} preservação da organização
+            vertical dos agrupamentos ao longo do poço.
+    \end{enumerate}
+\end{frame}
+
+% ---------------------------------------------------------
+% SLIDE 4 — DADOS
+% ---------------------------------------------------------
+\begin{frame}[t]{Dados e pré-processamento}
+    \framesubtitle{Poço 15\_9-23 — conjunto FORCE-2020}
+
+    \begin{columns}[T]
+        \begin{column}{0.43\textwidth}
+            \begin{block}{Conjunto de dados}
+                \begin{itemize}
+                    \item 10.983 amostras.
+                    \item Um poço: 15\_9-23.
+                    \item Seis clusters (\(K=6\)).
+                    \item Profundidade: \texttt{DEPTH\_MD}.
+                \end{itemize}
+            \end{block}
+
+            \begin{block}{Pré-processamento}
+                Padronização dos atributos utilizando
+                \textit{StandardScaler}.
+            \end{block}
+        \end{column}
+
+        \begin{column}{0.53\textwidth}
+            \begin{block}{Atributos de entrada}
+                \begin{tabular}{ll}
+                    \toprule
+                    \textbf{Atributo} & \textbf{Descrição}\\
+                    \midrule
+                    GR & Raios gama\\
+                    RHOB & Densidade\\
+                    NPHI & Porosidade neutrônica\\
+                    RDEP & Resistividade profunda\\
+                    \bottomrule
+                \end{tabular}
+            \end{block}
+
+            \begin{alertblock}{Referência geológica}
+                \texttt{FORCE\_2020\_LITHOFACIES\_LITHOLOGY}
+
+                Utilizada exclusivamente na avaliação externa,
+                sem participar do clustering.
+            \end{alertblock}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------
+% SLIDE 5 — ALGORITMOS
+% ---------------------------------------------------------
+\begin{frame}[t]{Algoritmos avaliados}
+    \framesubtitle{Três abordagens de agrupamento não supervisionado}
+
+    \begin{columns}[T]
+        \begin{column}{0.32\textwidth}
+            \begin{block}{K-Means}
+                \begin{itemize}
+                    \item Particionamento rígido.
+                    \item Cada amostra pertence a um único cluster.
+                    \item Minimiza a inércia.
+                \end{itemize}
+            \end{block}
+        \end{column}
+
+        \begin{column}{0.32\textwidth}
+            \begin{block}{Fuzzy Clustering}
+                \begin{itemize}
+                    \item Particionamento fuzzy.
+                    \item Permite diferentes graus de pertencimento.
+                    \item Minimiza a função objetivo fuzzy.
+                \end{itemize}
+            \end{block}
+        \end{column}
+
+        \begin{column}{0.32\textwidth}
+            \begin{block}{Self-Organizing Map}
+                \begin{itemize}
+                    \item Alta dimensão para baixa dimensão.
+                    \item Organiza padrões em um mapa topológico.
+                    \item Minimiza erro de quantização.
+                \end{itemize}
+            \end{block}
+        \end{column}
+    \end{columns}
+
+    \vspace{0.25em}
+
+    \begin{alertblock}{Controle experimental}
+        Os três métodos utilizam \(K=6\), hiperparâmetros fixos e
+        dez inicializações internas por execução, na qual salvam a
+         execução que obteve a menor função objetivo.
+    \end{alertblock}
+\end{frame}
+
+% ---------------------------------------------------------
+% SLIDE 6 — METODOLOGIA EXPERIMENTAL
+% ---------------------------------------------------------
+\begin{frame}[t]{Metodologia experimental}
+    \framesubtitle{Perturbação controlada dos atributos geofísicos}
+
+    %\begin{block}{Dados originais}
+    %    Atributos padronizados: \(X\).
+    %    A classificação sem ruído estabelece o \textit{baseline}.
+    %\end{block}
+
+    \begin{block}{Adição de ruído}
+        \begin{columns}[T]
+            \begin{column}{0.48\textwidth}
+                    \[
+                        X_{\alpha}=X+\alpha E
+                    \]
+            \end{column}
+
+            \begin{column}{0.48\textwidth}
+                \(E\): matriz de ruído gaussiano.
+
+                \(\alpha\): amplitude da perturbação.
+            \end{column}
+        \end{columns}
+    \end{block}
+
+    \vspace*{0.4cm}
+
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \textbf{Níveis de perturbação}
+            \begin{center}
+                \begin{tabular}{cc}
+                    \toprule
+                    \textbf{SNR (dB)} & \textbf{Alpha}\\
+                    \midrule
+                    20 & 0,1000\\
+                    15 & 0,1778\\
+                    10 & 0,3162\\
+                    5 & 0,5623\\
+                    2,5 & 0,7499\\
+                    \bottomrule
+                \end{tabular}
+            \end{center}
+        \end{column}
+
+        \begin{column}{0.48\textwidth}
+            \textbf{Repetições e controle}
+            \begin{itemize}
+                \item Cinco sementes de ruído.
+                \item Mesma matriz perturbada para os três algoritmos.
+                \item Dez inicializações internas por execução.
+                \item Melhor solução selecionada pelo objetivo
+                    de cada algoritmo.
+            \end{itemize}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------
+% SLIDE 7 — MÉTRICAS
+% ---------------------------------------------------------
+\begin{frame}[t]{Métricas de avaliação}
+    \framesubtitle{Qualidade, estabilidade e continuidade vertical}
+
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \begin{block}{Silhouette Score}
+                Avalia a separação e a coesão dos clusters.
+
+                \smallnote{Valores maiores indicam melhor separação.}
+            \end{block}
+
+            \begin{block}{ARI - litologia}
+                Compara os agrupamentos com a referência
+                litológica do dataset.
+
+                %\smallnote{ARI próximo de 1 indica maior estabilidade.}
+            \end{block}
+        \end{column}
+
+        \begin{column}{0.48\textwidth}
+            \begin{block}{ARI - baseline}
+                Compara a classificação perturbada com a
+                classificação original.
+
+                \smallnote{ARI próximo de 1 indica maior estabilidade.}
+            \end{block}
+
+            \begin{block}{Taxa de transição}
+                Proporção de amostras consecutivas que receberam
+                clusters diferentes.
+            \end{block}
+        \end{column}
+    \end{columns}
+
+    \vspace{0.15em}
+    \begin{alertblock}{Observação}
+        O ARI é independente dos identificadores numéricos
+        dos clusters: uma permutação dos rótulos não altera
+        o resultado.
+    \end{alertblock}
+\end{frame}
+
+% ---------------------------------------------------------
+% SLIDE 8 — BASELINE
+% ---------------------------------------------------------
+\begin{frame}[t]{Resultados: classificação sem ruído}
+    \framesubtitle{Comparação inicial dos algoritmos}
+
+    \begin{center}
+        \begin{tabular}{lccc}
+            \toprule
+            \textbf{Métrica} &
+            \textbf{K-Means} &
+            \textbf{Fuzzy} &
+            \textbf{SOM}\\
+            \midrule
+            Silhouette
+                & \textbf{0,4279} & 0,4224 & 0,4018\\
+            ARI litologia
+                & 0,4681 & \textbf{0,5166} & 0,4801\\
+            Transição vertical
+                & \textbf{3,89\%} & 4,35\% & 4,39\%\\
+            \bottomrule
+        \end{tabular}
+    \end{center}
+
+    \vspace{0.35em}
+
+    \begin{block}{Principais observações}
+        \begin{itemize}
+            \item K-Means: maior Silhouette e menor taxa de transição.
+            \item Fuzzy C-Means: maior concordância com a litologia.
+            \item SOM: resultados intermediários nas métricas
+                apresentadas.
+        \end{itemize}
+    \end{block}
+
+    \smallnote{Os resultados mostram que nenhum algoritmo é
+    superior em todas as métricas.}
+\end{frame}
+
+% ---------------------------------------------------------
+% SLIDE 9 — DEGRADAÇÃO DAS MÉTRICAS
+% ---------------------------------------------------------
+\begin{frame}[t]{Resultados: qualidade dos agrupamentos}
+    \framesubtitle{Comportamento das métricas com a redução do SNR}
+
+    \begin{columns}[T]
+        \begin{column}{0.50\textwidth}
+            \centering
+            \textbf{Silhouette × SNR}
+
+            \insertplot{img/silhouette.png}{4.65cm}
+
+            \smallnote{K-Means apresentou os maiores valores
+            em todos os níveis.}
+        \end{column}
+
+        \begin{column}{0.50\textwidth}
+            \centering
+            \textbf{ARI litologia × SNR}
+
+            \insertplot{img/ari_lithology.png}{4.65cm}
+
+            \smallnote{Fuzzy apresentou maior concordância
+            no baseline e nos níveis de 20 e 15 dB.}
+        \end{column}
+    \end{columns}
+
+    \vspace{0.15em}
+    %\begin{alertblock}{Cenário de 2,5 dB}
+    %    ARI litologia: K-Means = 0,1888; Fuzzy = 0,1889;
+    %    SOM = 0,2207.
+    %\end{alertblock}
+\end{frame}
+
+% ---------------------------------------------------------
+% SLIDE 10 — ESTABILIDADE E CONTINUIDADE
+% ---------------------------------------------------------
+\begin{frame}[t]{Resultados: estabilidade e continuidade}
+    \framesubtitle{Alterações em relação ao baseline}
+
+    \begin{columns}[T]
+        \begin{column}{0.50\textwidth}
+            \centering
+            \textbf{ARI baseline × SNR}
+
+            \insertplot{img/ari_baseline.png}{3.55cm}
+
+            \smallnote{Fuzzy apresentou maior estabilidade
+            nos níveis de 20 e 15 dB.}
+        \end{column}
+
+        \begin{column}{0.50\textwidth}
+            \centering
+            \textbf{Taxa de transição × SNR}
+
+            \insertplot{img/transition_rate.png}{3.55cm}
+
+            \smallnote{A taxa de transição aumentou
+            significativamente com o ruído.}
+        \end{column}
+    \end{columns}
+
+    %\vspace{0.15em}
+    %\begin{alertblock}{Cenário de 2,5 dB}
+    %    ARI baseline: K-Means = 0,3187; Fuzzy = 0,2988;
+    %    SOM = 0,3169.
+
+    %    Transições: aproximadamente 50\% nos três algoritmos.
+    %\end{alertblock}
+\end{frame}
+
+% ---------------------------------------------------------
+% SLIDE 11 — VISUALIZAÇÃO DOS CLUSTERS
+% ---------------------------------------------------------
+\begin{frame}[t]{Resultados: perfis verticais de clusters}
+    \framesubtitle{Efeito visual da perturbação na classificação pelo K-Means}
+
+    \begin{center}
+        \insertplot{img/K-Means.png}{5.15cm}
+    \end{center}
+
+\end{frame}
+
+% ---------------------------------------------------------
+% SLIDE 12 — CONCLUSÕES
+% ---------------------------------------------------------
+\begin{frame}[t]{Conclusões e perspectivas}
+    \framesubtitle{Principais resultados e limitações}
+
+    \begin{block}{Conclusões}
+        \begin{itemize}
+            \item K-Means apresentou maior separação dos clusters.
+            \item Fuzzy C-Means apresentou maior concordância
+                litológica no baseline.
+            \item SOM apresentou maior ARI litológico no cenário
+                de 2,5 dB.
+            \item A continuidade vertical foi prejudicada
+                nos três métodos.
+        \end{itemize}
+    \end{block}
+
+
+    \begin{alertblock}{Limitações}
+        \begin{itemize}
+            \item Apenas um poço foi utilizado, logo os resultados não podem ser generalizados.
+            \item Ruído gaussiano sintético, o que representa uma forma controlada de pertubação.
+            \item K fixo em seis clusters, o que pode não ser a quantidade ideal para todos os métodos.
+            \item Variabilidade elevada nos resultados do SOM, sugerindo variação às seeds.
+        \end{itemize}
+    \end{alertblock}
+   
+\end{frame}
+
+% ---------------------------------------------------------
+% SLIDE 13 — ENCERRAMENTO
+% ---------------------------------------------------------
+{
+\begin{frame}[plain,noframenumbering]
+    \begin{center}
+        \vspace*{0.8cm}
+        {\LARGE\bfseries Obrigado!}
+
+        \vspace{0.6cm}
+
+        Dúvidas e discussões?
+
+        \vspace{0.55cm}
+
+        \small
+        Avaliação da robustez de algoritmos de clustering
+        na identificação de eletrofácies.
+    \end{center}
+\end{frame}
+}
+
+% =========================================================
+% APÊNDICE — SLIDES EXTRAS PARA PERGUNTAS
+% =========================================================
+\appendix
+
+\begin{frame}[t]{Apêndice: métricas específicas dos algoritmos}
+    \begin{columns}[T]
+        \begin{column}{0.32\textwidth}
+            \begin{block}{K-Means}
+                \begin{itemize}
+                    \item Inércia.
+                    \item Número de iterações.
+                \end{itemize}
+            \end{block}
+        \end{column}
+
+        \begin{column}{0.32\textwidth}
+            \begin{block}{Fuzzy C-Means}
+                \begin{itemize}
+                    \item FPC.
+                    \item Função objetivo.
+                    \item Número de iterações.
+                \end{itemize}
+            \end{block}
+        \end{column}
+
+        \begin{column}{0.32\textwidth}
+            \begin{block}{SOM}
+                \begin{itemize}
+                    \item Erro de quantização.
+                    \item Erro topográfico.
+                    \item Número de iterações.
+                \end{itemize}
+            \end{block}
+        \end{column}
+    \end{columns}
+
+    \vspace{0.25em}
+
+    \smallnote{Métricas específicas ajudam a interpretar cada
+    método, mas suas escalas não são diretamente comparáveis.}
+\end{frame}
+
+\begin{frame}[t]{Apêndice: resultados no cenário de 2,5 dB}
+    \begin{center}
+        \begin{tabular}{lccc}
+            \toprule
+            \textbf{Métrica} &
+            \textbf{K-Means} &
+            \textbf{Fuzzy} &
+            \textbf{SOM}\\
+            \midrule
+            Silhouette & 0,1977 & 0,1923 & 0,1557\\
+            ARI litologia & 0,1888 & 0,1889 & 0,2207\\
+            ARI baseline & 0,3187 & 0,2988 & 0,3169\\
+            Transição & 50,66\% & 51,26\% & 49,44\%\\
+            \bottomrule
+        \end{tabular}
+    \end{center}
+\end{frame}
+
+\end{document}
