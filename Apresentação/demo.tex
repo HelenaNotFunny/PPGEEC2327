@@ -29,7 +29,7 @@
 % METADADOS
 % =========================================================
 \title[Robustez de Clustering]{Avaliação da robustez de algoritmos de clustering\\na identificação de eletrofácies}
-\subtitle{Programa de Pós-Graduação em Engenharia Elétrica e de Computação}
+\subtitle{Projeto Final - PPGEEC2327}
 \author{Maria Helena Fernandes Leocádio}
 \institute{UFRN}
 \date{\today}
@@ -37,6 +37,8 @@
 % =========================================================
 % CONFIGURAÇÕES
 % =========================================================
+
+\titlegraphic{\includegraphics[height=0.8cm]{logos/ufrn.png}}
 
 % Não utilizar páginas automáticas de seção:
 % a apresentação foi planejada para 15 minutos.
@@ -70,22 +72,29 @@
 % ---------------------------------------------------------
 % SLIDE 1 — CAPA
 % ---------------------------------------------------------
-\begin{frame}[plain,noframenumbering]
-    \centering
-    \vspace*{0.65cm}
-    {\usebeamerfont{title}\LARGE\bfseries
-    Avaliação da robustez de algoritmos de clustering\\[0.15cm]
-    na identificação de eletrofácies\par}
-    \vspace{0.45cm}
-    {\large PPGEEC2327\par}
-    \vfill
-    {\normalsize Maria Helena Fernandes Leocádio\par}
-    \vspace{0.15cm}
-    {\small UFRN\par}
-    \vspace{0.35cm}
-    {\small \today\par}
-    \vspace*{0.55cm}
+
+\begin{frame}
+  \titlepage
 \end{frame}
+
+
+
+%\begin{frame}[plain,noframenumbering]
+%    \centering
+%    \vspace*{0.65cm}
+%    {\usebeamerfont{title}\LARGE\bfseries
+%    Avaliação da robustez de algoritmos de clustering\\[0.15cm]
+%    na identificação de eletrofácies\par}
+%    \vspace{0.45cm}
+%    {\large PPGEEC2327\par}
+%    \vfill
+%    {\normalsize Maria Helena Fernandes Leocádio\par}
+%    \vspace{0.15cm}
+%    {\small UFRN\par}
+%    \vspace{0.35cm}
+%    {\small \today\par}
+%    \vspace*{0.55cm}
+%\end{frame}
 
 % ---------------------------------------------------------
 % SLIDE 2 — CONTEXTUALIZAÇÃO
@@ -351,10 +360,10 @@
 \end{frame}
 
 % ---------------------------------------------------------
-% SLIDE 8 — BASELINE
+% SLIDE 8 — DEGRADAÇÃO DAS MÉTRICAS
 % ---------------------------------------------------------
-\begin{frame}[t]{Resultados: classificação sem ruído}
-    \framesubtitle{Comparação inicial dos algoritmos}
+\begin{frame}[t]{Resultados: classificação com ruído}
+    \framesubtitle{Comparação tabular da degradação dos algoritmos}
 
     \begin{center}
         \begin{tabular}{lccc}
@@ -364,12 +373,14 @@
             \textbf{Fuzzy} &
             \textbf{SOM}\\
             \midrule
-            Silhouette
-                & \textbf{0,4279} & 0,4224 & 0,4018\\
-            ARI litologia
-                & 0,4681 & \textbf{0,5166} & 0,4801\\
-            Transição vertical
-                & \textbf{3,89\%} & 4,35\% & 4,39\%\\
+            Silhouette (\%)
+                & \textbf{-53.81 $\pm$ 0.55} & -54.46 $\pm$ 0.81 & -61.25 $\pm$ 4.03\\
+            ARI litologia (\%)
+                & -59.66 $\pm$ 1.58 & -63.44 $\pm$ 0.66 & \textbf{-54.03 $\pm$ 8.58}\\
+            ARI baseline 
+                & \textbf{0.32 $\pm$ 0.00} & 0.30 $\pm$ 0.00 & \textbf{0.32 $\pm$ 0.03}\\
+            Transição vertical (\%)
+                & \textbf{1202.34 $\pm$ 6.35} & 1079.75 $\pm$ 12.53\% & 1026.06 $\pm$ 10.74\%\\
             \bottomrule
         \end{tabular}
     \end{center}
@@ -378,15 +389,17 @@
 
     \begin{block}{Principais observações}
         \begin{itemize}
-            \item K-Means: maior Silhouette e menor taxa de transição.
-            \item Fuzzy C-Means: maior concordância com a litologia.
-            \item SOM: resultados intermediários nas métricas
-                apresentadas.
+            \item K-Means apresentou maior separação dos clusters.
+            \item Fuzzy C-Means apresentou a menor concordância
+                de cluster com o baseline.
+            \item SOM apresentou maior ARI litológico no cenário
+                de 2,5 dB.
+            \item A continuidade vertical foi prejudicada
+                nos três métodos.
         \end{itemize}
     \end{block}
 
-    \smallnote{Os resultados mostram que nenhum algoritmo é
-    superior em todas as métricas.}
+    %\smallnote{}
 \end{frame}
 
 % ---------------------------------------------------------
@@ -400,20 +413,19 @@
             \centering
             \textbf{Silhouette × SNR}
 
-            \insertplot{img/silhouette.png}{4.65cm}
+            \insertplot{img/silhouette.png}{7cm}
 
             \smallnote{K-Means apresentou os maiores valores
-            em todos os níveis.}
+            em todos os níveis (53.81\% de degradação).}
         \end{column}
 
         \begin{column}{0.50\textwidth}
             \centering
             \textbf{ARI litologia × SNR}
 
-            \insertplot{img/ari_lithology.png}{4.65cm}
+            \insertplot{img/ari_lithology.png}{7cm}
 
-            \smallnote{Fuzzy apresentou maior concordância
-            no baseline e nos níveis de 20 e 15 dB.}
+            \smallnote{Fuzzy e o K-Means se mantiveram relativamente estáveis nos níveis de ruído pequeno (20 e 15 dB).}
         \end{column}
     \end{columns}
 
@@ -435,17 +447,17 @@
             \centering
             \textbf{ARI baseline × SNR}
 
-            \insertplot{img/ari_baseline.png}{3.55cm}
+            \insertplot{img/ari_baseline.png}{7cm}
 
             \smallnote{Fuzzy apresentou maior estabilidade
-            nos níveis de 20 e 15 dB.}
+            nos níveis de ruído pequeno (20 e 15 dB).}
         \end{column}
 
         \begin{column}{0.50\textwidth}
             \centering
             \textbf{Taxa de transição × SNR}
 
-            \insertplot{img/transition_rate.png}{3.55cm}
+            \insertplot{img/transition_rate.png}{7cm}
 
             \smallnote{A taxa de transição aumentou
             significativamente com o ruído.}
@@ -468,7 +480,7 @@
     \framesubtitle{Efeito visual da perturbação na classificação pelo K-Means}
 
     \begin{center}
-        \insertplot{img/K-Means.png}{5.15cm}
+        \insertplot{img/K-Means.png}{6.15cm}
     \end{center}
 
 \end{frame}
@@ -478,52 +490,66 @@
 % ---------------------------------------------------------
 \begin{frame}[t]{Conclusões e perspectivas}
     \framesubtitle{Principais resultados e limitações}
-
     \begin{block}{Conclusões}
         \begin{itemize}
-            \item K-Means apresentou maior separação dos clusters.
-            \item Fuzzy C-Means apresentou maior concordância
-                litológica no baseline.
-            \item SOM apresentou maior ARI litológico no cenário
-                de 2,5 dB.
-            \item A continuidade vertical foi prejudicada
-                nos três métodos.
+            \item K-Means apresentou os maiores valores de
+                Silhouette em todos os níveis de ruído,
+                com degradação de aproximadamente 53,81\%.
+            \item Fuzzy C-Means apresentou maior estabilidade
+                em relação ao baseline nos níveis de ruído
+                mais baixos (20 e 15 dB).
+            \item Os três métodos apresentaram degradação
+                progressiva com o aumento do ruído.
+            \item A taxa de transição aumentou significativamente,
+                indicando perda de continuidade vertical
+                das eletrofácies.
         \end{itemize}
     \end{block}
+   
+\end{frame}
 
-
+\begin{frame}[t]{Conclusões e perspectivas}
+    \framesubtitle{Principais resultados e limitações}
     \begin{alertblock}{Limitações}
         \begin{itemize}
             \item Apenas um poço foi utilizado, logo os resultados não podem ser generalizados.
             \item Ruído gaussiano sintético, o que representa uma forma controlada de pertubação.
-            \item K fixo em seis clusters, o que pode não ser a quantidade ideal para todos os métodos.
-            \item Variabilidade elevada nos resultados do SOM, sugerindo variação às seeds.
+            \item K fixo em seis clusters, o que pode não ser a quantidade ideal de agrupamentos para cada método.
+            \item Variabilidade elevada nos resultados do SOM, sugerindo grande variabilidade nos resultados às diferentes seeds.
         \end{itemize}
     \end{alertblock}
-   
 \end{frame}
 
 % ---------------------------------------------------------
 % SLIDE 13 — ENCERRAMENTO
 % ---------------------------------------------------------
-{
+
 \begin{frame}[plain,noframenumbering]
-    \begin{center}
-        \vspace*{0.8cm}
-        {\LARGE\bfseries Obrigado!}
 
-        \vspace{0.6cm}
+    \begin{columns}[c]
 
-        Dúvidas e discussões?
+        \begin{column}{0.60\textwidth}
+            \begin{center}
 
-        \vspace{0.55cm}
+                {\LARGE\bfseries Obrigado!}
 
-        \small
-        Avaliação da robustez de algoritmos de clustering
-        na identificação de eletrofácies.
-    \end{center}
+                \vspace{0.6cm}
+
+                Dúvidas e discussões?
+            \end{center}
+        \end{column}
+
+        \begin{column}{0.30\textwidth}
+            \begin{center}
+                \includegraphics[height=2.8cm]{img/qr-code.jpg}
+                \small{https://github.com/HelenaNotFunny/PPGEEC2327}
+            \end{center}
+        \end{column}
+
+    \end{columns}
+
 \end{frame}
-}
+
 
 % =========================================================
 % APÊNDICE — SLIDES EXTRAS PARA PERGUNTAS
@@ -568,7 +594,11 @@
     método, mas suas escalas não são diretamente comparáveis.}
 \end{frame}
 
-\begin{frame}[t]{Apêndice: resultados no cenário de 2,5 dB}
+% ---------------------------------------------------------
+% SLIDE 8 — BASELINE
+% ---------------------------------------------------------
+\begin{frame}[t]{Apêndice: classificação sem ruído}
+
     \begin{center}
         \begin{tabular}{lccc}
             \toprule
@@ -577,13 +607,29 @@
             \textbf{Fuzzy} &
             \textbf{SOM}\\
             \midrule
-            Silhouette & 0,1977 & 0,1923 & 0,1557\\
-            ARI litologia & 0,1888 & 0,1889 & 0,2207\\
-            ARI baseline & 0,3187 & 0,2988 & 0,3169\\
-            Transição & 50,66\% & 51,26\% & 49,44\%\\
+            Silhouette
+                & \textbf{0,4279} & 0,4224 & 0,4018\\
+            ARI litologia
+                & 0,4681 & \textbf{0,5166} & 0,4801\\
+            Transição vertical
+                & \textbf{3,89\%} & 4,35\% & 4,39\%\\
             \bottomrule
         \end{tabular}
     \end{center}
+
+    \vspace{0.35em}
+
+    \begin{block}{Principais observações}
+        \begin{itemize}
+            \item K-Means: maior Silhouette e menor taxa de transição.
+            \item Fuzzy C-Means: maior concordância com a litologia.
+            \item SOM: resultados intermediários nas métricas
+                apresentadas.
+        \end{itemize}
+    \end{block}
+
+    \smallnote{Os resultados mostram que nenhum algoritmo é
+    superior em todas as métricas.}
 \end{frame}
 
 \end{document}

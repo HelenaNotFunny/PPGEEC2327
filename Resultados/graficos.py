@@ -21,9 +21,10 @@ sns.set_theme(
 cores = sns.color_palette("flare", n_colors=8)
 paleta_algoritmos = {
     "K-Means": cores[0],
-    "Fuzzy C-Means": cores[3],
-    "SOM": cores[6]
+    "Fuzzy Clustering": cores[3],
+    "Self-Organizing Map": cores[6]
 }
+
 
 
 def plotar_comparacao(
@@ -36,6 +37,7 @@ def plotar_comparacao(
 
     for nome, df in dfs.items():
 
+        # Agrupa por nível de ruído
         resumo = (
             df.groupby("alpha")[metrica]
             .agg(["mean", "std"])
@@ -44,37 +46,51 @@ def plotar_comparacao(
 
         resumo["Algoritmo"] = nome
 
-        # Conversão de alpha para SNR
+        # Converte alpha para SNR
         resumo["SNR"] = np.where(
             resumo["alpha"] == 0,
             np.inf,
             -20 * np.log10(resumo["alpha"])
         )
 
-        resumo["SNR_label"] = resumo["SNR"].map(
-            lambda x: "Baseline" if np.isinf(x) else f"{x:g}"
+        # Cria posição artificial para o eixo X
+        # Baseline = 0; demais valores = SNR
+        resumo["x"] = np.where(
+            np.isinf(resumo["SNR"]),
+            0,
+            resumo["SNR"]
+        )
+
+        resumo["SNR_label"] = np.where(
+            resumo["x"] == 0,
+            "Baseline",
+            resumo["SNR"].map(lambda x: f"{x:g}")
         )
 
         dados.append(resumo)
 
     dados = pd.concat(dados, ignore_index=True)
 
-    # Ordena do baseline para o menor SNR
     ordem = ["Baseline", "20", "15", "10", "5", "2.5"]
 
-    dados["SNR_label"] = pd.Categorical(
-        dados["SNR_label"],
-        categories=ordem,
-        ordered=True
-    )
+    posicoes = {
+        "Baseline": 0,
+        "20": 1,
+        "15": 2,
+        "10": 3,
+        "5": 4,
+        "2.5": 5
+    }
 
-    dados = dados.sort_values("SNR_label")
+    dados["x"] = dados["SNR_label"].map(posicoes)
+    dados = dados.sort_values("x")
 
     fig, ax = plt.subplots(figsize=(9, 5))
 
+    # Gráfico de linhas
     sns.lineplot(
         data=dados,
-        x="SNR",
+        x="x",
         y="mean",
         hue="Algoritmo",
         hue_order=list(dfs.keys()),
@@ -86,11 +102,13 @@ def plotar_comparacao(
         ax=ax
     )
 
-    # Barras de erro: média ± desvio-padrão
-    for nome, subset in dados.groupby("Algoritmo", observed=True):
+    # Barras de erro
+    for nome, subset in dados.groupby("Algoritmo"):
+
+        subset = subset.sort_values("x")
 
         ax.errorbar(
-            x=subset["SNR"],
+            x=subset["x"],
             y=subset["mean"],
             yerr=subset["std"],
             fmt="none",
@@ -100,9 +118,9 @@ def plotar_comparacao(
             alpha=0.8
         )
 
-    # Baseline aparece à direita, separado dos valores finitos
-    ax.set_xticks([0, 2.5, 5, 10, 15, 20])
-    ax.set_xticklabels(["Baseline", "2.5", "5", "10", "15", "20"])
+    # Eixo X: baseline primeiro, depois SNR crescente
+    ax.set_xticks(range(6))
+    ax.set_xticklabels(ordem)
 
     ax.set_xlabel("SNR (dB)")
     ax.set_ylabel(ylabel)
@@ -112,14 +130,14 @@ def plotar_comparacao(
     ax.grid(True, alpha=0.3)
 
     plt.tight_layout()
-    plt.savefig(f"{metrica}.png")
+    plt.savefig(f"{metrica}.png", dpi=300)
     plt.show()
 
 
 algoritmos = {
     "K-Means": df_kmeans,
     "Fuzzy Clustering": df_fuzzy,
-    "Self-Organing Map": df_som
+    "Self-Organizing Map": df_som
 }
 
 

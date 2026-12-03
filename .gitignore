@@ -35,7 +35,6 @@ MANIFEST
 
 # Arquivos temporários, logs e saídas geradas (ex.: gráficos do método do cotovelo)
 *.log
-*.jpg
 *.jpeg
 
 # Variáveis de ambiente / segredos

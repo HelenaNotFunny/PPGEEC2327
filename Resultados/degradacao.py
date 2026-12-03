@@ -1,15 +1,21 @@
+
 import pandas as pd
+import numpy as np
 
 df_kmeans = pd.read_csv("Resultados/kmeans.csv")
 df_fuzzy = pd.read_csv("Resultados/fuzzy_cmeans.csv")
 df_som = pd.read_csv("Resultados/som.csv")
 
-def calcular_degradacao(df, nome):
-    baseline = df[df["alpha"] == 0.0].iloc[0]
-    pior_cenario = df[df["alpha"] == df["alpha"].max()]
 
-    # Média das cinco seeds no pior cenário
-    pior_cenario = pior_cenario.mean(numeric_only=True)
+def calcular_degradacao(df, nome):
+
+    baseline = df[df["alpha"] == 0.0].iloc[0]
+
+    # Identifica o maior nível de ruído
+    maior_alpha = df["alpha"].max()
+
+    # Resultados individuais das seeds no pior cenário
+    pior_cenario = df[df["alpha"] == maior_alpha].copy()
 
     metricas = [
         "silhouette",
@@ -20,20 +26,25 @@ def calcular_degradacao(df, nome):
     resultado = {}
 
     for metrica in metricas:
-        valor_baseline = baseline[metrica]
-        valor_ruidoso = pior_cenario[metrica]
 
-        variacao = (
-            (valor_ruidoso - valor_baseline)
+        valor_baseline = baseline[metrica]
+
+        # Degradação individual para cada seed
+        degradacoes = (
+            (pior_cenario[metrica] - valor_baseline)
             / abs(valor_baseline)
         ) * 100
 
-        resultado[metrica] = variacao
+        # Média e desvio-padrão entre as seeds
+        resultado[f"{metrica}_media"] = degradacoes.mean()
+        resultado[f"{metrica}_std"] = degradacoes.std(ddof=1)
 
     # ARI de estabilidade no pior cenário
-    resultado["ari_baseline"] = pior_cenario["ari_baseline"]
+    resultado["ari_baseline_media"] = pior_cenario["ari_baseline"].mean()
+    resultado["ari_baseline_std"] = pior_cenario["ari_baseline"].std(ddof=1)
 
     return pd.Series(resultado, name=nome)
+
 
 tabela_degradacao = pd.DataFrame([
     calcular_degradacao(df_kmeans, "K-Means"),
@@ -41,11 +52,19 @@ tabela_degradacao = pd.DataFrame([
     calcular_degradacao(df_som, "SOM")
 ])
 
+# Renomeia as colunas
 tabela_degradacao = tabela_degradacao.rename(columns={
-    "silhouette": "Silhouette (%)",
-    "ari_lithology": "ARI litologia (%)",
-    "transition_rate": "Taxa de transição (%)",
-    "ari_baseline": "ARI estabilidade"
+    "silhouette_media": "Silhouette média (%)",
+    "silhouette_std": "Silhouette desvio (%)",
+
+    "ari_lithology_media": "ARI litologia média (%)",
+    "ari_lithology_std": "ARI litologia desvio (%)",
+
+    "transition_rate_media": "Transição média (%)",
+    "transition_rate_std": "Transição desvio (%)",
+
+    "ari_baseline_media": "ARI estabilidade média",
+    "ari_baseline_std": "ARI estabilidade desvio"
 })
 
 print(tabela_degradacao.round(2))
